@@ -1,0 +1,2155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ANBU OS — Personal AI Life-Management System</title>
+
+  <!-- Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', 'Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            appleBg: '#F5F5F7',
+            appleBlue: '#0071E3',
+            appleBlueHover: '#0077ED',
+            slateHeading: '#0F172A',
+            slateBody: '#475569',
+            slateMuted: '#64748B',
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <style>
+    :root {
+      color-scheme: light;
+    }
+    body {
+      background-color: #F5F5F7;
+      color: #0F172A;
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, h4, .font-display {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    /* Apple Frosted Glass Navigation & Header */
+    .apple-glass {
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-color: #E2E8F0;
+    }
+
+    /* Pure White Floating Cards */
+    .apple-card {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.02);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .apple-card:hover {
+      box-shadow: 0 10px 28px -4px rgba(15, 23, 42, 0.07), 0 2px 6px rgba(15, 23, 42, 0.03);
+      border-color: #CBD5E1;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+
+    /* Subtle Fade Animation */
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade {
+      animation: fadeSlide 0.25s ease-out forwards;
+    }
+
+    /* Nav Active State */
+    .nav-item.active {
+      background: rgba(0, 113, 227, 0.1);
+      color: #0071E3;
+      font-weight: 600;
+    }
+    .nav-item.active i {
+      color: #0071E3;
+    }
+
+    /* Markdown-like AI response formatting */
+    .ai-prose p { margin-bottom: 0.6rem; line-height: 1.65; }
+    .ai-prose ul { list-style: disc; padding-left: 1.25rem; margin-bottom: 0.6rem; }
+    .ai-prose li { margin-bottom: 0.25rem; }
+    .ai-prose strong { color: #0F172A; font-weight: 600; }
+
+    /* Clean Apple Input styling */
+    .anbu-input {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      color: #0F172A;
+      border-radius: 0.75rem;
+      padding: 0.6rem 0.85rem;
+      font-size: 0.875rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+    }
+    .anbu-input::placeholder {
+      color: #94A3B8;
+    }
+    .anbu-input:focus {
+      background: #FFFFFF;
+      border-color: #0071E3;
+      box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.14);
+    }
+  </style>
+<link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#FFFFFF">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
+    }
+  </script>
+</head>
+<body class="min-h-screen text-slateHeading selection:bg-blue-100 selection:text-appleBlue">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-xs sm:max-w-sm pointer-events-none"></div>
+
+  <!-- Custom Notice Modal -->
+  <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/35 backdrop-blur-sm p-4">
+    <div class="apple-card rounded-2xl max-w-md w-full p-6 animate-fade">
+      <div class="flex items-center justify-between mb-3">
+        <h3 id="modal-title" class="text-lg font-display font-bold text-slateHeading">Notice</h3>
+        <button id="modal-close-btn" class="text-slateMuted hover:text-slateHeading p-1 rounded-lg">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <p id="modal-body" class="text-sm text-slateBody mb-5 leading-relaxed"></p>
+      <div class="flex justify-end gap-2">
+        <button id="modal-confirm-btn" class="px-5 py-2 rounded-xl text-sm font-semibold bg-appleBlue hover:bg-appleBlueHover text-white shadow-sm">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal (API Key & Local App Setup) -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/35 backdrop-blur-sm p-4">
+    <div class="apple-card rounded-2xl max-w-md w-full p-6 animate-fade">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-blue-50 text-appleBlue flex items-center justify-center">
+            <i class="fa-solid fa-sliders text-sm"></i>
+          </div>
+          <h3 class="text-lg font-display font-bold text-slateHeading">App Settings</h3>
+        </div>
+        <button id="settings-close-btn" class="text-slateMuted hover:text-slateHeading p-1 rounded-lg">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slateBody mb-4 leading-relaxed">
+        When running ANBU OS locally on your laptop or phone, paste your free <strong>Google AI Studio Gemini API Key</strong> below to power the AI Assistant. (Leave blank if using inside Gemini Canvas.)
+      </p>
+      <form id="settings-form" class="space-y-4">
+        <div>
+          <label class="text-xs font-semibold text-slateHeading block mb-1.5">Gemini API Key (Optional for Local Use)</label>
+          <input id="settings-api-key" type="password" class="anbu-input w-full" placeholder="AIzaSy..." />
+          <p class="text-[11px] text-slateMuted mt-1">Stored securely on your device's browser storage only.</p>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="settings-cancel-btn" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slateHeading">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-appleBlue hover:bg-appleBlueHover text-white shadow-sm">Save Settings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Main App Shell -->
+  <div class="flex min-h-screen">
+
+    <!-- Desktop Sidebar -->
+    <aside id="sidebar" class="hidden lg:flex flex-col w-64 xl:w-72 apple-glass border-r fixed inset-y-0 left-0 z-30 p-4">
+      <!-- Brand Header -->
+      <div class="flex items-center gap-3 px-2 py-3 mb-5">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-appleBlue to-indigo-500 flex items-center justify-center shadow-md shadow-blue-500/20">
+          <i class="fa-solid fa-atom text-white text-lg"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-display font-extrabold text-lg tracking-tight text-slateHeading">ANBU OS</h1>
+            <span class="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded-md bg-blue-50 text-appleBlue border border-blue-200/80">Pro</span>
+          </div>
+          <p class="text-xs text-slateMuted">Personal AI System</p>
+        </div>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="flex-1 space-y-1 overflow-y-auto pr-1" id="desktop-nav">
+        <button data-section="dashboard" class="nav-item active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slateBody hover:bg-slate-100/80 hover:text-slateHeading transition">
+          <i class="fa-solid fa-grid-2 w-5 text-center text-slateMuted"></i>
+          <span>Dashboard</span>
+        </button>
+        <button data-section="fitness" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slateBody hover:bg-slate-100/80 hover:text-slateHeading transition">
+          <i class="fa-solid fa-heart-pulse w-5 text-center text-slateMuted"></i>
+          <span>Fitness &amp; 2027 Veg</span>
+        </button>
+        <button data-section="academics" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slateBody hover:bg-slate-100/80 hover:text-slateHeading transition">
+          <i class="fa-solid fa-graduation-cap w-5 text-center text-slateMuted"></i>
+          <span>Academics (JJCET)</span>
+        </button>
+        <button data-section="filmmaking" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slateBody hover:bg-slate-100/80 hover:text-slateHeading transition">
+          <i class="fa-solid fa-clapperboard w-5 text-center text-slateMuted"></i>
+          <span>Filmmaking Studio</span>
+        </button>
+        <button data-section="finances" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slateBody hover:bg-slate-100/80 hover:text-slateHeading transition">
+          <i class="fa-solid fa-indian-rupee-sign w-5 text-center text-slateMuted"></i>
+          <span>Finance Manager</span>
+        </button>
+        <button data-section="hub" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slateBody hover:bg-slate-100/80 hover:text-slateHeading transition">
+          <i class="fa-solid fa-bell w-5 text-center text-slateMuted"></i>
+          <span>WhatsApp &amp; Alerts</span>
+        </button>
+        <button data-section="ai-chat" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slateBody hover:bg-slate-100/80 hover:text-slateHeading transition">
+          <i class="fa-solid fa-sparkles w-5 text-center text-slateMuted"></i>
+          <span>AI Assistant &amp; Memory</span>
+        </button>
+      </nav>
+
+      <!-- User Profile Mini Card -->
+      <div class="mt-4 pt-4 border-t border-slate-200/80">
+        <div class="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200/70">
+          <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-appleBlue to-indigo-500 flex items-center justify-center font-display font-bold text-sm text-white shrink-0">
+            A
+          </div>
+          <div class="min-w-0 flex-1">
+            <p id="sidebar-user-name" class="text-sm font-semibold text-slateHeading truncate">Anbuselvan</p>
+            <p class="text-[11px] text-slateMuted truncate">B.E. Aeronautical • JJCET</p>
+          </div>
+          <span id="sync-badge" title="Sync Status" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 lg:pl-64 xl:pl-72 flex flex-col min-w-0 pb-20 lg:pb-8">
+
+      <!-- Top Translucent Header -->
+      <header class="sticky top-0 z-20 apple-glass border-b px-4 sm:px-6 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="lg:hidden w-8 h-8 rounded-xl bg-gradient-to-br from-appleBlue to-indigo-500 flex items-center justify-center shadow-sm">
+            <i class="fa-solid fa-atom text-white text-sm"></i>
+          </div>
+          <div>
+            <h2 id="header-section-title" class="font-display font-bold text-base sm:text-lg text-slateHeading">Personal Dashboard</h2>
+            <p id="live-clock" class="text-[11px] sm:text-xs text-slateMuted">Loading date &amp; time...</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 sm:gap-2.5">
+          <span id="cloud-status-pill" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slateBody shadow-xs">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span> Connecting...
+          </span>
+          <button id="btn-open-settings" title="App Settings & API Key" class="p-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slateBody hover:text-slateHeading transition">
+            <i class="fa-solid fa-gear text-sm"></i>
+          </button>
+          <button onclick="navigateTo('ai-chat')" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-appleBlue hover:bg-appleBlueHover text-white shadow-sm shadow-blue-500/20 flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-sparkles"></i>
+            <span class="hidden sm:inline">Ask ANBU AI</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Dynamic Page Sections Container -->
+      <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+
+        <!-- ========================================================= -->
+        <!-- SECTION 1: PERSONAL DASHBOARD                             -->
+        <!-- ========================================================= -->
+        <section id="sec-dashboard" class="app-section space-y-6 animate-fade">
+          <!-- Greeting & Quick Action Banner -->
+          <div class="apple-card rounded-2xl p-5 sm:p-6 relative overflow-hidden">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
+              <div>
+                <p class="text-xs uppercase tracking-wider font-semibold text-appleBlue mb-1">Personal Command Center</p>
+                <h2 id="dash-greeting" class="text-2xl sm:text-3xl font-display font-extrabold text-slateHeading tracking-tight">Good Morning, Anbuselvan!</h2>
+                <p class="text-sm text-slateBody mt-1">Your academics, 2027 fitness transformation, finances, and filmmaking studio — cleanly unified.</p>
+              </div>
+              <button id="btn-run-ai-checkup" class="shrink-0 px-4 py-2.5 rounded-xl bg-appleBlue hover:bg-appleBlueHover text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm shadow-blue-500/20 transition">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                <span>Run Proactive AI Checkup</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 5 Quick KPI Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+            <!-- KPI 1: Weight -->
+            <div onclick="navigateTo('fitness')" class="apple-card rounded-2xl p-4 cursor-pointer">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-medium text-slateMuted">Weight Goal</span>
+                <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-weight-scale text-sm"></i></span>
+              </div>
+              <p id="kpi-weight" class="text-2xl font-display font-bold text-slateHeading">59 kg</p>
+              <p id="kpi-weight-sub" class="text-xs font-medium text-emerald-600 mt-1">Target: 49 kg (-10 kg)</p>
+            </div>
+
+            <!-- KPI 2: Academics -->
+            <div onclick="navigateTo('academics')" class="apple-card rounded-2xl p-4 cursor-pointer">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-medium text-slateMuted">Academic Avg</span>
+                <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><i class="fa-solid fa-book-open text-sm"></i></span>
+              </div>
+              <p id="kpi-acad" class="text-2xl font-display font-bold text-slateHeading">--%</p>
+              <p id="kpi-acad-sub" class="text-xs text-indigo-600 font-medium mt-1 truncate">Next Exam: --</p>
+            </div>
+
+            <!-- KPI 3: Finance -->
+            <div onclick="navigateTo('finances')" class="apple-card rounded-2xl p-4 cursor-pointer">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-medium text-slateMuted">Today's Balance</span>
+                <span class="w-8 h-8 rounded-xl bg-blue-50 text-appleBlue flex items-center justify-center"><i class="fa-solid fa-wallet text-sm"></i></span>
+              </div>
+              <p id="kpi-balance" class="text-2xl font-display font-bold text-slateHeading">₹0</p>
+              <p id="kpi-balance-sub" class="text-xs text-appleBlue font-medium mt-1">Spendable left today</p>
+            </div>
+
+            <!-- KPI 4: Filmmaking -->
+            <div onclick="navigateTo('filmmaking')" class="apple-card rounded-2xl p-4 cursor-pointer">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-medium text-slateMuted">Active Film</span>
+                <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i class="fa-solid fa-film text-sm"></i></span>
+              </div>
+              <p id="kpi-film" class="text-lg font-display font-bold text-slateHeading truncate">--</p>
+              <p id="kpi-film-sub" class="text-xs text-amber-600 font-medium mt-1 truncate">Stage: --</p>
+            </div>
+
+            <!-- KPI 5: Daily Tasks -->
+            <div class="apple-card rounded-2xl p-4">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-medium text-slateMuted">Daily Tasks</span>
+                <span class="w-8 h-8 rounded-xl bg-slate-100 text-slateHeading flex items-center justify-center"><i class="fa-solid fa-list-check text-sm"></i></span>
+              </div>
+              <p id="kpi-tasks" class="text-2xl font-display font-bold text-slateHeading">0 / 0</p>
+              <p id="kpi-tasks-sub" class="text-xs text-slateMuted mt-1">Completed today</p>
+            </div>
+          </div>
+
+          <!-- Proactive AI Insights Output Card -->
+          <div id="ai-checkup-card" class="apple-card rounded-2xl p-5 border-blue-200 bg-blue-50/30 hidden">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2">
+                <i class="fa-solid fa-brain text-appleBlue"></i>
+                <h3 class="font-display font-bold text-slateHeading">Proactive AI Life Checkup</h3>
+              </div>
+              <button onclick="document.getElementById('ai-checkup-card').classList.add('hidden')" class="text-xs font-medium text-slateMuted hover:text-slateHeading">Hide</button>
+            </div>
+            <div id="ai-checkup-content" class="ai-prose text-sm text-slateBody"></div>
+          </div>
+
+          <!-- Analytics Charts Row -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <div class="apple-card rounded-2xl p-5">
+              <h3 class="font-display font-semibold text-sm text-slateHeading mb-3 flex items-center gap-2">
+                <i class="fa-solid fa-chart-line text-emerald-500"></i> Weight &amp; Habit Trend
+              </h3>
+              <div class="h-52 relative">
+                <canvas id="chart-weight"></canvas>
+              </div>
+            </div>
+            <div class="apple-card rounded-2xl p-5">
+              <h3 class="font-display font-semibold text-sm text-slateHeading mb-3 flex items-center gap-2">
+                <i class="fa-solid fa-chart-pie text-appleBlue"></i> Daily Finance Allocation (₹)
+              </h3>
+              <div class="h-52 relative flex items-center justify-center">
+                <canvas id="chart-finance"></canvas>
+              </div>
+            </div>
+            <div class="apple-card rounded-2xl p-5">
+              <h3 class="font-display font-semibold text-sm text-slateHeading mb-3 flex items-center gap-2">
+                <i class="fa-solid fa-chart-column text-indigo-500"></i> Academic Subject Marks (%)
+              </h3>
+              <div class="h-52 relative">
+                <canvas id="chart-academics"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Daily Task Manager -->
+          <div class="apple-card rounded-2xl p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <div>
+                <h3 class="font-display font-bold text-base text-slateHeading">Daily Task Manager</h3>
+                <p class="text-xs text-slateMuted">Organize your college, fitness, film, and finance actions</p>
+              </div>
+              <div class="flex flex-wrap gap-1.5" id="task-filter-bar">
+                <button data-filter="All" class="task-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-appleBlue text-white">All</button>
+                <button data-filter="Academic" class="task-filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slateBody hover:text-slateHeading">Academic</button>
+                <button data-filter="Fitness" class="task-filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slateBody hover:text-slateHeading">Fitness</button>
+                <button data-filter="Film" class="task-filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slateBody hover:text-slateHeading">Film</button>
+                <button data-filter="Finance" class="task-filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slateBody hover:text-slateHeading">Finance</button>
+                <button data-filter="Personal" class="task-filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slateBody hover:text-slateHeading">Personal</button>
+              </div>
+            </div>
+
+            <form id="add-task-form" class="flex flex-col sm:flex-row gap-2.5 mb-4">
+              <input id="task-input" type="text" placeholder="Add a new task (e.g., Revise C Pointers, 20m stretching)..." class="anbu-input flex-1" required />
+              <select id="task-category" class="anbu-input sm:w-40">
+                <option value="Academic">Academic</option>
+                <option value="Fitness">Fitness</option>
+                <option value="Film">Film</option>
+                <option value="Finance">Finance</option>
+                <option value="Personal">Personal</option>
+              </select>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-appleBlue hover:bg-appleBlueHover text-white font-semibold text-sm transition">
+                <i class="fa-solid fa-plus mr-1"></i> Add
+              </button>
+            </form>
+
+            <div id="task-list" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- SECTION 2: FITNESS & HEALTH TRACKER                       -->
+        <!-- ========================================================= -->
+        <section id="sec-fitness" class="app-section hidden space-y-6 animate-fade">
+          <!-- 3 Core Goal Cards -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="apple-card rounded-2xl p-5">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-emerald-600">2027 Lifestyle</span>
+                <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-leaf"></i></span>
+              </div>
+              <h3 class="font-display font-bold text-lg text-slateHeading">Strictly Vegetarian Diet</h3>
+              <p class="text-xs text-slateBody mt-1 leading-relaxed">Clean, high-protein South Indian vegetarian nutrition starting 2027. Focus on sprouts, paneer, dal, soya chunks, curd &amp; ragi.</p>
+            </div>
+            <div class="apple-card rounded-2xl p-5">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-appleBlue">Weight Transformation</span>
+                <span class="w-8 h-8 rounded-xl bg-blue-50 text-appleBlue flex items-center justify-center"><i class="fa-solid fa-fire"></i></span>
+              </div>
+              <h3 class="font-display font-bold text-lg text-slateHeading"><span id="fit-curr-weight">59</span> kg &rarr; <span id="fit-target-weight">49</span> kg</h3>
+              <p class="text-xs text-slateBody mt-1 leading-relaxed">Target: -10 kg via sustainable calorie deficit &amp; home bodyweight training (safe pace: ~0.5 kg/week).</p>
+              <div class="mt-3 w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                <div id="fit-weight-bar" class="bg-emerald-500 h-2 rounded-full transition-all" style="width: 10%"></div>
+              </div>
+            </div>
+            <div class="apple-card rounded-2xl p-5">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Height &amp; Posture</span>
+                <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><i class="fa-solid fa-arrows-up-down"></i></span>
+              </div>
+              <h3 class="font-display font-bold text-lg text-slateHeading"><span id="fit-curr-height">163</span> cm &rarr; <span id="fit-target-height">165</span> cm</h3>
+              <p class="text-xs text-slateBody mt-1 leading-relaxed">+2 cm realistic optimization via spinal decompression (dead hangs), cobra stretch, posture drills &amp; 8h sleep.</p>
+            </div>
+          </div>
+
+          <!-- Daily Weight & Habit Logger -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="apple-card rounded-2xl p-5">
+              <h3 class="font-display font-bold text-base text-slateHeading mb-4 flex items-center gap-2">
+                <i class="fa-solid fa-clipboard-check text-emerald-500"></i> Daily Fitness &amp; Habit Logger
+              </h3>
+              <form id="fitness-log-form" class="space-y-4">
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="text-xs font-medium text-slateMuted block mb-1">Today's Weight (kg)</label>
+                    <input id="log-weight" type="number" step="0.1" class="anbu-input w-full" placeholder="59.0" required />
+                  </div>
+                  <div>
+                    <label class="text-xs font-medium text-slateMuted block mb-1">Sleep (hours)</label>
+                    <input id="log-sleep" type="number" step="0.5" class="anbu-input w-full" placeholder="7.5" required />
+                  </div>
+                </div>
+                <div>
+                  <label class="text-xs font-medium text-slateMuted block mb-1">Water Intake (Liters)</label>
+                  <input id="log-water" type="number" step="0.25" class="anbu-input w-full" placeholder="3.0" required />
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer text-xs font-medium text-slateHeading">
+                    <input id="log-veg" type="checkbox" class="accent-emerald-600 w-4 h-4" checked />
+                    <span>100% Vegetarian</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer text-xs font-medium text-slateHeading">
+                    <input id="log-posture" type="checkbox" class="accent-indigo-600 w-4 h-4" />
+                    <span>Posture Drills</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer text-xs font-medium text-slateHeading">
+                    <input id="log-meditation" type="checkbox" class="accent-appleBlue w-4 h-4" />
+                    <span>Mental Fitness</span>
+                  </label>
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition shadow-sm">
+                  Save Today's Log
+                </button>
+              </form>
+            </div>
+
+            <!-- Home Bodyweight Workout & Posture Routine -->
+            <div class="apple-card rounded-2xl p-5 flex flex-col">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-display font-bold text-base text-slateHeading flex items-center gap-2">
+                  <i class="fa-solid fa-dumbbell text-appleBlue"></i> Home Workout &amp; Posture Routine
+                </h3>
+                <button id="btn-ai-workout" class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-appleBlue border border-blue-200 text-xs font-semibold flex items-center gap-1.5 transition">
+                  <i class="fa-solid fa-sparkles"></i> AI Routine
+                </button>
+              </div>
+              <div id="workout-checklist" class="space-y-2 flex-1 overflow-y-auto max-h-60 pr-1"></div>
+              <div id="ai-workout-output" class="hidden mt-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slateBody ai-prose max-h-48 overflow-y-auto"></div>
+            </div>
+          </div>
+
+          <!-- 2027 South Indian Veg Diet Planner -->
+          <div class="apple-card rounded-2xl p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <div>
+                <h3 class="font-display font-bold text-base text-slateHeading flex items-center gap-2">
+                  <i class="fa-solid fa-bowl-food text-emerald-500"></i> 2027 South Indian High-Protein Veg Diet Plan
+                </h3>
+                <p class="text-xs text-slateMuted">Budget-friendly Tamil Nadu vegetarian meals for fat loss &amp; energy</p>
+              </div>
+              <button id="btn-ai-diet" class="px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold flex items-center gap-2 transition">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Custom Veg Meal Plan with AI
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" id="veg-diet-grid">
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+                <p class="text-xs font-bold text-emerald-600 uppercase mb-1">Breakfast</p>
+                <p class="text-sm font-semibold text-slateHeading">Ragi Koozh / 2 Idli + Moong Sprouts</p>
+                <p class="text-xs text-slateMuted mt-1">High fiber, slow-release carbs, ~14g protein</p>
+              </div>
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+                <p class="text-xs font-bold text-appleBlue uppercase mb-1">Lunch</p>
+                <p class="text-sm font-semibold text-slateHeading">1 Cup Rice + Thick Dal/Sambar + Soya Chunks Poriyal + Curd</p>
+                <p class="text-xs text-slateMuted mt-1">Balanced hostel/home meal, ~24g protein</p>
+              </div>
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+                <p class="text-xs font-bold text-amber-600 uppercase mb-1">Evening Snack</p>
+                <p class="text-sm font-semibold text-slateHeading">Roasted Chana (Pottukadalai) + Green Tea</p>
+                <p class="text-xs text-slateMuted mt-1">Keeps cravings away during study hours</p>
+              </div>
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+                <p class="text-xs font-bold text-indigo-600 uppercase mb-1">Dinner (Light)</p>
+                <p class="text-sm font-semibold text-slateHeading">2 Chapati + Grilled Paneer / Sundal</p>
+                <p class="text-xs text-slateMuted mt-1">Light on digestion, aids overnight recovery</p>
+              </div>
+            </div>
+            <div id="ai-diet-output" class="hidden mt-4 p-4 rounded-xl bg-emerald-50/50 border border-emerald-200 text-sm text-slateBody ai-prose"></div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- SECTION 3: ACADEMIC MANAGEMENT                            -->
+        <!-- ========================================================= -->
+        <section id="sec-academics" class="app-section hidden space-y-6 animate-fade">
+          <!-- College Header -->
+          <div class="apple-card rounded-2xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Academic Profile</span>
+              <h3 id="acad-college-title" class="font-display font-bold text-xl text-slateHeading mt-0.5">JJ College of Engineering and Technology (JJCET)</h3>
+              <p id="acad-dept-sub" class="text-sm text-slateBody">1st Year B.E. Aeronautical Engineering • Tiruchirappalli</p>
+            </div>
+            <button id="btn-ai-study-plan" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm flex items-center gap-2 shadow-sm transition">
+              <i class="fa-solid fa-sparkles"></i> AI Study Schedule &amp; Improvement Plan
+            </button>
+          </div>
+
+          <!-- AI Study Plan Output -->
+          <div id="ai-study-output-card" class="apple-card rounded-2xl p-5 border-indigo-200 bg-indigo-50/30 hidden">
+            <div class="flex items-center justify-between mb-2">
+              <h4 class="font-display font-bold text-slateHeading flex items-center gap-2"><i class="fa-solid fa-graduation-cap text-indigo-600"></i> Personalized AI Study Plan</h4>
+              <button onclick="document.getElementById('ai-study-output-card').classList.add('hidden')" class="text-xs font-medium text-slateMuted hover:text-slateHeading">Close</button>
+            </div>
+            <div id="ai-study-output" class="ai-prose text-sm text-slateBody"></div>
+          </div>
+
+          <!-- Weak Subject Detector Banner -->
+          <div id="weak-subject-banner" class="hidden p-4 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-3">
+            <i class="fa-solid fa-triangle-exclamation text-amber-600 mt-0.5"></i>
+            <div>
+              <h4 class="text-sm font-bold text-amber-900">Weak Subject Alert (&lt; 70%)</h4>
+              <p id="weak-subject-text" class="text-xs text-amber-800 mt-0.5"></p>
+            </div>
+          </div>
+
+          <!-- Subject Performance Tracker -->
+          <div class="apple-card rounded-2xl p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <h3 class="font-display font-bold text-base text-slateHeading">Subject Performance &amp; Syllabus Tracker</h3>
+              <form id="add-subject-form" class="flex flex-wrap gap-2">
+                <input id="subj-name" type="text" placeholder="Subject Name" class="anbu-input text-xs w-40" required />
+                <input id="subj-marks" type="number" min="0" max="100" placeholder="Marks %" class="anbu-input text-xs w-24" required />
+                <input id="subj-syllabus" type="number" min="0" max="100" placeholder="Syllabus %" class="anbu-input text-xs w-28" required />
+                <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Add Subject</button>
+              </form>
+            </div>
+            <div id="subjects-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+          </div>
+
+          <!-- Assignments, Practicals & Exam Schedule -->
+          <div class="apple-card rounded-2xl p-5">
+            <h3 class="font-display font-bold text-base text-slateHeading mb-4">Assignments, Lab Records &amp; Exam Schedule</h3>
+            <form id="add-exam-form" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 mb-4">
+              <input id="exam-title" type="text" placeholder="e.g., C Programming Lab Record" class="anbu-input sm:col-span-2" required />
+              <select id="exam-type" class="anbu-input">
+                <option value="Exam">Exam</option>
+                <option value="Assignment">Assignment</option>
+                <option value="Practical/Record">Practical/Record</option>
+              </select>
+              <div class="flex gap-2">
+                <input id="exam-date" type="date" class="anbu-input flex-1" required />
+                <button type="submit" class="px-3.5 py-2 rounded-xl bg-appleBlue hover:bg-appleBlueHover text-white font-semibold text-xs">Add</button>
+              </div>
+            </form>
+            <div id="exam-list" class="space-y-2"></div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- SECTION 4: FILMMAKING & DIRECTION WORKSPACE               -->
+        <!-- ========================================================= -->
+        <section id="sec-filmmaking" class="app-section hidden space-y-6 animate-fade">
+          <!-- Project Selector & New Project -->
+          <div class="apple-card rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="flex flex-wrap items-center gap-3">
+              <div>
+                <span class="text-xs font-semibold uppercase tracking-wider text-amber-600">Director's Workspace</span>
+                <div class="flex items-center gap-2 mt-1">
+                  <select id="film-project-select" class="anbu-input font-display font-bold text-base pr-8"></select>
+                </div>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="btn-new-film-toggle" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slateHeading transition">
+                <i class="fa-solid fa-plus mr-1"></i> New Project
+              </button>
+              <button id="btn-ai-film-mentor" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-xs sm:text-sm flex items-center gap-2 shadow-sm transition">
+                <i class="fa-solid fa-clapperboard"></i> AI Filmmaking Mentor
+              </button>
+            </div>
+          </div>
+
+          <!-- New Film Form (Collapsible) -->
+          <form id="new-film-form" class="hidden apple-card rounded-2xl p-5 grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <input id="new-film-title" type="text" placeholder="Project Title" class="anbu-input" required />
+            <input id="new-film-genre" type="text" placeholder="Genre (e.g., Sci-Fi Drama)" class="anbu-input" required />
+            <input id="new-film-date" type="date" class="anbu-input" required />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm">Create Project</button>
+          </form>
+
+          <!-- 6-Stage Production Pipeline -->
+          <div class="apple-card rounded-2xl p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-display font-bold text-sm text-slateHeading">6-Stage Production Pipeline</h3>
+              <span class="text-xs text-slateMuted">Click a stage to update progress</span>
+            </div>
+            <div id="film-pipeline" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5"></div>
+          </div>
+
+          <!-- Interactive Workspace Tabs -->
+          <div class="apple-card rounded-2xl p-5">
+            <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-3 mb-4" id="film-tabs">
+              <button data-tab="story" class="film-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">Story &amp; Logline</button>
+              <button data-tab="screenplay" class="film-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slateBody hover:text-slateHeading">Screenplay Pad</button>
+              <button data-tab="casting" class="film-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slateBody hover:text-slateHeading">Casting &amp; Crew</button>
+              <button data-tab="shots" class="film-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slateBody hover:text-slateHeading">Shot List / Cinematography</button>
+              <button data-tab="editing" class="film-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slateBody hover:text-slateHeading">Editing Checklist</button>
+            </div>
+            <textarea id="film-workspace-editor" rows="8" class="anbu-input w-full font-mono text-sm leading-relaxed" placeholder="Write your story, scenes, shots, or notes here..."></textarea>
+            <div class="flex justify-between items-center mt-3">
+              <span class="text-xs text-slateMuted">Saves directly to your workspace when you click Save Notes.</span>
+              <button id="btn-save-film-notes" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-xs shadow-sm">Save Notes</button>
+            </div>
+          </div>
+
+          <!-- AI Filmmaking Mentor Output -->
+          <div id="ai-film-output-card" class="apple-card rounded-2xl p-5 border-amber-200 bg-amber-50/30 hidden">
+            <div class="flex items-center justify-between mb-2">
+              <h4 class="font-display font-bold text-slateHeading flex items-center gap-2"><i class="fa-solid fa-film text-amber-600"></i> AI Director's Feedback &amp; Ideas</h4>
+              <button onclick="document.getElementById('ai-film-output-card').classList.add('hidden')" class="text-xs font-medium text-slateMuted hover:text-slateHeading">Close</button>
+            </div>
+            <div id="ai-film-output" class="ai-prose text-sm text-slateBody"></div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- SECTION 5: FINANCIAL MANAGEMENT (₹ INR)                   -->
+        <!-- ========================================================= -->
+        <section id="sec-finances" class="app-section hidden space-y-6 animate-fade">
+          <!-- Smart Daily Money Allocator -->
+          <div class="apple-card rounded-2xl p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <div>
+                <h3 class="font-display font-bold text-base text-slateHeading flex items-center gap-2">
+                  <i class="fa-solid fa-calculator text-appleBlue"></i> Smart Daily Money Allocator (₹ INR)
+                </h3>
+                <p class="text-xs text-slateMuted">Enter today's available money to auto-calculate Spend, Save, and Emergency buckets</p>
+              </div>
+              <button id="btn-ai-finance" class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-appleBlue border border-blue-200 text-xs font-semibold flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-sparkles"></i> AI Budget &amp; Saving Tips
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-5">
+              <div>
+                <label class="text-xs font-medium text-slateMuted block mb-1">Available Money Today (₹)</label>
+                <input id="fin-daily-budget" type="number" min="0" class="anbu-input w-full font-bold text-appleBlue" placeholder="500" />
+              </div>
+              <div>
+                <label class="text-xs font-medium text-slateMuted block mb-1">Spend %</label>
+                <input id="fin-pct-spend" type="number" min="0" max="100" class="anbu-input w-full" value="50" />
+              </div>
+              <div>
+                <label class="text-xs font-medium text-slateMuted block mb-1">Save %</label>
+                <input id="fin-pct-save" type="number" min="0" max="100" class="anbu-input w-full" value="30" />
+              </div>
+              <div>
+                <label class="text-xs font-medium text-slateMuted block mb-1">Emergency %</label>
+                <input id="fin-pct-emerg" type="number" min="0" max="100" class="anbu-input w-full" value="20" />
+              </div>
+            </div>
+
+            <!-- Calculated Allocation Cards -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div class="p-4 rounded-xl bg-blue-50/70 border border-blue-200/80">
+                <p class="text-xs font-semibold text-appleBlue">Can Spend Today</p>
+                <p id="fin-calc-spend" class="text-xl font-display font-bold text-slateHeading mt-1">₹0</p>
+              </div>
+              <div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200/80">
+                <p class="text-xs font-semibold text-emerald-700">Should Save</p>
+                <p id="fin-calc-save" class="text-xl font-display font-bold text-slateHeading mt-1">₹0</p>
+              </div>
+              <div class="p-4 rounded-xl bg-amber-50/70 border border-amber-200/80">
+                <p class="text-xs font-semibold text-amber-700">Emergency Fund</p>
+                <p id="fin-calc-emerg" class="text-xl font-display font-bold text-slateHeading mt-1">₹0</p>
+              </div>
+              <div class="p-4 rounded-xl bg-slate-100 border border-slate-200">
+                <p class="text-xs font-semibold text-slateBody">Remaining Balance</p>
+                <p id="fin-calc-rem" class="text-xl font-display font-bold text-slateHeading mt-1">₹0</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- AI Finance Output -->
+          <div id="ai-finance-output-card" class="apple-card rounded-2xl p-5 border-blue-200 bg-blue-50/30 hidden">
+            <div class="flex items-center justify-between mb-2">
+              <h4 class="font-display font-bold text-slateHeading flex items-center gap-2"><i class="fa-solid fa-piggy-bank text-appleBlue"></i> AI Financial Advisor</h4>
+              <button onclick="document.getElementById('ai-finance-output-card').classList.add('hidden')" class="text-xs font-medium text-slateMuted hover:text-slateHeading">Close</button>
+            </div>
+            <div id="ai-finance-output" class="ai-prose text-sm text-slateBody"></div>
+          </div>
+
+          <!-- Quick Transaction Logger & Ledger -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <div class="apple-card rounded-2xl p-5">
+              <h3 class="font-display font-bold text-base text-slateHeading mb-4">Log Income / Expense</h3>
+              <form id="add-tx-form" class="space-y-3">
+                <div class="grid grid-cols-2 gap-2">
+                  <select id="tx-type" class="anbu-input">
+                    <option value="expense">Expense (-)</option>
+                    <option value="income">Income / Allowance (+)</option>
+                  </select>
+                  <input id="tx-amount" type="number" min="1" placeholder="Amount (₹)" class="anbu-input" required />
+                </div>
+                <select id="tx-category" class="anbu-input w-full">
+                  <option value="Food">Food</option>
+                  <option value="Travel/Train">Travel / Train</option>
+                  <option value="College">College</option>
+                  <option value="Personal">Personal</option>
+                  <option value="Film">Film</option>
+                  <option value="Other">Other</option>
+                </select>
+                <input id="tx-note" type="text" placeholder="Note (e.g., Trichy train ticket, lunch)" class="anbu-input w-full" required />
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-appleBlue hover:bg-appleBlueHover text-white font-semibold text-sm shadow-sm">
+                  Add Record
+                </button>
+              </form>
+            </div>
+
+            <div class="apple-card rounded-2xl p-5 lg:col-span-2">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-display font-bold text-base text-slateHeading">Running Financial Ledger</h3>
+                <span id="tx-summary-badge" class="text-xs font-medium text-slateMuted">0 records</span>
+              </div>
+              <div id="tx-ledger" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- SECTION 6: NOTIFICATIONS, WHATSAPP & EMAIL HUB            -->
+        <!-- ========================================================= -->
+        <section id="sec-hub" class="app-section hidden space-y-6 animate-fade">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- WhatsApp & Email Integration Settings -->
+            <div class="apple-card rounded-2xl p-5">
+              <h3 class="font-display font-bold text-base text-slateHeading mb-1 flex items-center gap-2">
+                <i class="fa-brands fa-whatsapp text-emerald-600"></i> WhatsApp &amp; Email Integration
+              </h3>
+              <p class="text-xs text-slateMuted mb-4">Configure your contact details and permissions for instant life updates.</p>
+
+              <form id="hub-settings-form" class="space-y-3">
+                <div>
+                  <label class="text-xs font-medium text-slateMuted block mb-1">WhatsApp Number (with country code, e.g., 919876543210)</label>
+                  <input id="hub-whatsapp" type="text" class="anbu-input w-full" placeholder="91XXXXXXXXXX" />
+                </div>
+                <div>
+                  <label class="text-xs font-medium text-slateMuted block mb-1">Email Address</label>
+                  <input id="hub-email" type="email" class="anbu-input w-full" placeholder="anbuselvan@example.com" />
+                </div>
+                <div class="grid grid-cols-2 gap-2 pt-2">
+                  <label class="flex items-center gap-2 text-xs font-medium text-slateBody"><input id="perm-daily" type="checkbox" class="accent-emerald-600" checked /> Daily Updates</label>
+                  <label class="flex items-center gap-2 text-xs font-medium text-slateBody"><input id="perm-acad" type="checkbox" class="accent-emerald-600" checked /> Academic Alerts</label>
+                  <label class="flex items-center gap-2 text-xs font-medium text-slateBody"><input id="perm-fin" type="checkbox" class="accent-emerald-600" checked /> Finance Summaries</label>
+                  <label class="flex items-center gap-2 text-xs font-medium text-slateBody"><input id="perm-fit" type="checkbox" class="accent-emerald-600" checked /> Fitness Updates</label>
+                  <label class="flex items-center gap-2 text-xs font-medium text-slateBody"><input id="perm-film" type="checkbox" class="accent-emerald-600" checked /> Film Progress</label>
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm mt-2 shadow-sm">
+                  Save Integration Preferences
+                </button>
+              </form>
+            </div>
+
+            <!-- Custom Reminders Manager -->
+            <div class="apple-card rounded-2xl p-5 flex flex-col">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-display font-bold text-base text-slateHeading flex items-center gap-2">
+                  <i class="fa-solid fa-bell text-amber-500"></i> Custom Reminders
+                </h3>
+                <button id="btn-enable-notifs" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100">Enable Browser Alerts</button>
+              </div>
+              <form id="add-reminder-form" class="flex flex-wrap gap-2 mb-3">
+                <input id="rem-title" type="text" placeholder="Reminder text..." class="anbu-input flex-1 min-w-[140px]" required />
+                <input id="rem-time" type="time" class="anbu-input w-28" required />
+                <button type="submit" class="px-3.5 py-2 rounded-xl bg-appleBlue hover:bg-appleBlueHover text-white text-xs font-semibold">Add</button>
+              </form>
+              <div id="reminder-list" class="space-y-2 flex-1 overflow-y-auto max-h-56"></div>
+            </div>
+          </div>
+
+          <!-- Live Report Builder -->
+          <div class="apple-card rounded-2xl p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <div>
+                <h3 class="font-display font-bold text-base text-slateHeading">Live Report Builder &amp; One-Click Dispatch</h3>
+                <p class="text-xs text-slateMuted">Auto-compile real-time data from ANBU OS and send via WhatsApp or Email</p>
+              </div>
+              <select id="report-type-select" class="anbu-input sm:w-56">
+                <option value="full">Full Daily Summary</option>
+                <option value="finance">Financial Summary</option>
+                <option value="academic">Academic Status</option>
+                <option value="fitness">Fitness &amp; 2027 Veg Report</option>
+                <option value="film">Filmmaking Progress</option>
+              </select>
+            </div>
+            <textarea id="report-preview" rows="7" class="anbu-input w-full font-mono text-xs leading-relaxed mb-4" readonly></textarea>
+            <div class="flex flex-wrap gap-3">
+              <button id="btn-send-whatsapp" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm flex items-center gap-2 shadow-sm">
+                <i class="fa-brands fa-whatsapp text-base"></i> Send via WhatsApp
+              </button>
+              <button id="btn-send-email" class="px-4 py-2.5 rounded-xl bg-appleBlue hover:bg-appleBlueHover text-white font-semibold text-sm flex items-center gap-2 shadow-sm">
+                <i class="fa-solid fa-envelope"></i> Send via Email
+              </button>
+              <button id="btn-copy-report" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slateHeading font-semibold text-sm flex items-center gap-2">
+                <i class="fa-regular fa-copy"></i> Copy Report
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- SECTION 7: AI CHAT ASSISTANT & PERSONAL PROFILE MEMORY    -->
+        <!-- ========================================================= -->
+        <section id="sec-ai-chat" class="app-section hidden space-y-6 animate-fade">
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <!-- Interactive AI Chat -->
+            <div class="apple-card rounded-2xl p-4 sm:p-5 lg:col-span-2 flex flex-col h-[68vh] min-h-[480px]">
+              <!-- Mode Switcher -->
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 mb-3">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-appleBlue to-indigo-500 flex items-center justify-center shadow-sm">
+                    <i class="fa-solid fa-sparkles text-white text-xs"></i>
+                  </div>
+                  <div>
+                    <h3 class="font-display font-bold text-sm text-slateHeading">ANBU AI</h3>
+                    <p class="text-[11px] font-medium text-appleBlue">Context-Aware Personal Intelligence</p>
+                  </div>
+                </div>
+                <select id="ai-mode-select" class="anbu-input text-xs py-1.5">
+                  <option value="All-in-One Manager">All-in-One Manager</option>
+                  <option value="Fitness Coach">Fitness &amp; Veg Coach</option>
+                  <option value="Academic Mentor">Academic Mentor (JJCET)</option>
+                  <option value="Finance Advisor">Finance Advisor (₹)</option>
+                  <option value="Filmmaking Mentor">Filmmaking Mentor</option>
+                </select>
+              </div>
+
+              <!-- Chat Messages Container -->
+              <div id="chat-messages" class="flex-1 overflow-y-auto space-y-3 pr-1 mb-3"></div>
+
+              <!-- Quick Prompt Chips -->
+              <div class="flex flex-wrap gap-1.5 mb-3">
+                <button class="quick-chip text-[11px] font-medium px-3 py-1 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-appleBlue border border-slate-200 text-slateBody transition">Plan my day today</button>
+                <button class="quick-chip text-[11px] font-medium px-3 py-1 rounded-full bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 border border-slate-200 text-slateBody transition">How to reach 49 kg safely?</button>
+                <button class="quick-chip text-[11px] font-medium px-3 py-1 rounded-full bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 border border-slate-200 text-slateBody transition">Help with my weak subjects</button>
+                <button class="quick-chip text-[11px] font-medium px-3 py-1 rounded-full bg-slate-100 hover:bg-amber-50 hover:text-amber-700 border border-slate-200 text-slateBody transition">Brainstorm a short film scene</button>
+              </div>
+
+              <!-- Chat Input -->
+              <form id="chat-form" class="flex gap-2">
+                <input id="chat-input" type="text" placeholder="Ask ANBU AI anything about your life, studies, fitness, money, or films..." class="anbu-input flex-1" required />
+                <button id="chat-send-btn" type="submit" class="px-4 py-2.5 rounded-xl bg-appleBlue hover:bg-appleBlueHover text-white font-semibold text-sm shadow-sm">
+                  <i class="fa-solid fa-paper-plane"></i>
+                </button>
+              </form>
+            </div>
+
+            <!-- Editable Personal Profile & Memory Panel -->
+            <div class="apple-card rounded-2xl p-5 flex flex-col">
+              <h3 class="font-display font-bold text-base text-slateHeading mb-1 flex items-center gap-2">
+                <i class="fa-solid fa-database text-indigo-600"></i> Personal Profile &amp; Memory
+              </h3>
+              <p class="text-xs text-slateMuted mb-4">Everything here is automatically known by ANBU AI.</p>
+              <form id="profile-memory-form" class="space-y-3 flex-1 overflow-y-auto pr-1">
+                <div>
+                  <label class="text-xs font-medium text-slateMuted block mb-1">Full Name</label>
+                  <input id="mem-name" type="text" class="anbu-input w-full" />
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="text-xs font-medium text-slateMuted block mb-1">Age</label>
+                    <input id="mem-age" type="number" class="anbu-input w-full" />
+                  </div>
+                  <div>
+                    <label class="text-xs font-medium text-slateMuted block mb-1">Location</label>
+                    <input id="mem-location" type="text" class="anbu-input w-full" />
+                  </div>
+                </div>
+                <div>
+                  <label class="text-xs font-medium text-slateMuted block mb-1">College &amp; Course</label>
+                  <input id="mem-college" type="text" class="anbu-input w-full" />
+                </div>
+                <div>
+                  <label class="text-xs font-medium text-slateMuted block mb-1">Study Style</label>
+                  <input id="mem-study" type="text" class="anbu-input w-full" />
+                </div>
+                <div>
+                  <label class="text-xs font-medium text-slateMuted block mb-1">Extra Personal Facts / Goals for AI</label>
+                  <textarea id="mem-notes" rows="4" class="anbu-input w-full text-xs" placeholder="Add any new facts you want ANBU AI to always remember..."></textarea>
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-appleBlue hover:bg-appleBlueHover text-white font-semibold text-sm shadow-sm">
+                  Update AI Memory
+                </button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- Mobile Bottom Navigation Bar -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 apple-glass border-t px-2 py-1.5 flex items-center justify-around">
+      <button data-section="dashboard" class="mob-nav-item flex flex-col items-center p-1.5 text-appleBlue">
+        <i class="fa-solid fa-grid-2 text-base"></i>
+        <span class="text-[10px] font-medium mt-0.5">Home</span>
+      </button>
+      <button data-section="fitness" class="mob-nav-item flex flex-col items-center p-1.5 text-slateMuted">
+        <i class="fa-solid fa-heart-pulse text-base"></i>
+        <span class="text-[10px] font-medium mt-0.5">Fitness</span>
+      </button>
+      <button data-section="academics" class="mob-nav-item flex flex-col items-center p-1.5 text-slateMuted">
+        <i class="fa-solid fa-graduation-cap text-base"></i>
+        <span class="text-[10px] font-medium mt-0.5">Study</span>
+      </button>
+      <button data-section="filmmaking" class="mob-nav-item flex flex-col items-center p-1.5 text-slateMuted">
+        <i class="fa-solid fa-clapperboard text-base"></i>
+        <span class="text-[10px] font-medium mt-0.5">Film</span>
+      </button>
+      <button data-section="finances" class="mob-nav-item flex flex-col items-center p-1.5 text-slateMuted">
+        <i class="fa-solid fa-indian-rupee-sign text-base"></i>
+        <span class="text-[10px] font-medium mt-0.5">Money</span>
+      </button>
+      <button data-section="hub" class="mob-nav-item flex flex-col items-center p-1.5 text-slateMuted">
+        <i class="fa-solid fa-bell text-base"></i>
+        <span class="text-[10px] font-medium mt-0.5">Hub</span>
+      </button>
+      <button data-section="ai-chat" class="mob-nav-item flex flex-col items-center p-1.5 text-slateMuted">
+        <i class="fa-solid fa-sparkles text-base"></i>
+        <span class="text-[10px] font-medium mt-0.5">AI</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Application Logic & Firebase / Gemini Integration -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================
+    // 1. DEFAULT INITIAL STATE (PRE-POPULATED FOR ANBUSELVAN)
+    // =========================================================
+    const DEFAULT_STATE = {
+      profile: {
+        name: "Anbuselvan",
+        age: 18,
+        location: "Ariyalur / Tiruchirappalli, Tamil Nadu, India",
+        college: "JJ College of Engineering and Technology (JJCET), Tiruchirappalli — 1st Year B.E. Aeronautical Engineering",
+        studyStyle: "Focused, distraction-free study from textbooks & handwritten notes",
+        extraNotes: "Starting 2027 strictly vegetarian diet. Goal: lose 10 kg (59 kg -> 49 kg) and optimize posture/height (+2 cm, 163 cm -> 165 cm) with home bodyweight workouts (no gym). Aspiring movie director."
+      },
+      fitness: {
+        currentWeight: 59,
+        targetWeight: 49,
+        currentHeight: 163,
+        targetHeight: 165,
+        logs: [
+          { date: "Dec 21", weight: 59.4, water: 2.5, sleep: 7, veg: true, posture: true, meditation: false },
+          { date: "Dec 23", weight: 59.2, water: 3.0, sleep: 7.5, veg: true, posture: true, meditation: true },
+          { date: "Dec 25", weight: 59.0, water: 3.0, sleep: 8.0, veg: true, posture: true, meditation: true }
+        ],
+        workouts: [
+          { id: "w1", text: "Dead Hangs / Spinal Decompression (3 x 30 sec)", done: false },
+          { id: "w2", text: "Cobra Stretch & Cat-Cow Posture Drill (10 mins)", done: false },
+          { id: "w3", text: "Bodyweight Squats & Lunges (3 x 15 reps)", done: false },
+          { id: "w4", text: "Push-ups & Plank Hold (3 sets)", done: false },
+          { id: "w5", text: "Evening Brisk Walk / Skipping (20 mins)", done: false }
+        ]
+      },
+      academics: {
+        subjects: [
+          { id: "s1", name: "C Programming", marks: 78, syllabus: 65 },
+          { id: "s2", name: "Engineering Chemistry", marks: 64, syllabus: 55 },
+          { id: "s3", name: "Engineering Physics", marks: 72, syllabus: 60 },
+          { id: "s4", name: "Engineering Mathematics", marks: 62, syllabus: 50 },
+          { id: "s5", name: "Tamil", marks: 88, syllabus: 80 },
+          { id: "s6", name: "English", marks: 82, syllabus: 75 }
+        ],
+        schedule: [
+          { id: "e1", title: "C Programming Lab Record Submission", type: "Practical/Record", date: "2027-01-05", done: false },
+          { id: "e2", title: "Engineering Mathematics Internal Test", type: "Exam", date: "2027-01-12", done: false }
+        ]
+      },
+      filmmaking: {
+        activeId: "film1",
+        projects: [
+          {
+            id: "film1",
+            title: "Wings of Tomorrow",
+            genre: "Inspirational Drama (Short Film)",
+            targetDate: "2027-04-15",
+            stageIndex: 1,
+            notes: {
+              story: "Logline: A first-year engineering student from a small Tamil Nadu town balances his dream of filmmaking with real-world struggles, discovering his voice through a single borrowed camera.",
+              screenplay: "SCENE 1 - EXT. RAILWAY PLATFORM - MORNING\n\nA train pulls into Tiruchirappalli Junction. ANBU (18) steps out holding a worn notebook...",
+              casting: "Lead: College friend (expressive eyes)\nMentor: Local tea-shop owner\nCrew: 2 friends for mobile gimbal & audio",
+              shots: "1. Wide establishing shot of Ariyalur sunrise (Golden Hour)\n2. Close-up of pen writing equations turning into storyboard sketches\n3. Tracking shot walking into JJCET campus",
+              editing: "[ ] Sync audio & dialogue\n[ ] Color grade warm cinematic tones\n[ ] Add subtle ambient Tamil indie background score"
+            }
+          }
+        ]
+      },
+      finances: {
+        dailyBudget: 500,
+        pctSpend: 50,
+        pctSave: 30,
+        pctEmerg: 20,
+        transactions: [
+          { id: "t1", type: "income", amount: 500, category: "Personal", note: "Daily Allowance", date: "Today" },
+          { id: "t2", type: "expense", amount: 60, category: "Food", note: "Veg Lunch & Sprouts", date: "Today" },
+          { id: "t3", type: "expense", amount: 40, category: "Travel/Train", note: "Local Bus / Train", date: "Today" }
+        ]
+      },
+      tasks: [
+        { id: "tk1", text: "Revise C Programming pointers from handwritten notes", category: "Academic", done: false },
+        { id: "tk2", text: "Complete 15-min height & posture stretching routine", category: "Fitness", done: true },
+        { id: "tk3", text: "Draft Scene 2 dialogue for Wings of Tomorrow", category: "Film", done: false },
+        { id: "tk4", text: "Log today's expenses in Finance Manager", category: "Finance", done: false }
+      ],
+      hub: {
+        whatsapp: "",
+        email: "",
+        perms: { daily: true, acad: true, fin: true, fit: true, film: true },
+        reminders: [
+          { id: "r1", title: "Morning Posture & Stretching", time: "06:30" },
+          { id: "r2", title: "Distraction-free Study Block", time: "19:00" }
+        ]
+      },
+      chatHistory: [
+        {
+          role: "ai",
+          text: "Vanakkam Anbuselvan! Welcome to **ANBU OS**. I already have your JJCET Aeronautical Engineering profile, 2027 vegetarian & -10 kg fitness goals, filmmaking workspace, and ₹ finance tracker loaded. How can I help you level up today?"
+        }
+      ]
+    };
+
+    // App State
+    let appState = structuredClone(DEFAULT_STATE);
+    let currentUser = null;
+    let db = null;
+    let auth = null;
+    let currentTaskFilter = "All";
+    let currentFilmTab = "story";
+    const FILM_STAGES = ["Story Development", "Screenplay", "Casting", "Cinematography", "Editing", "Direction"];
+
+    // Chart instances
+    let weightChart = null;
+    let financeChart = null;
+    let academicsChart = null;
+
+    // Local Storage Keys (for standalone offline/downloaded use)
+    const LOCAL_STATE_KEY = "anbu_os_local_state_v2";
+    const LOCAL_API_KEY = "anbu_os_gemini_api_key";
+
+    // =========================================================
+    // 2. UI UTILITIES (TOASTS, MODALS, CLOCK, NAVIGATION)
+    // =========================================================
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toast-container");
+      const styles = {
+        info: "border-blue-200 bg-white text-slateHeading",
+        success: "border-emerald-200 bg-white text-emerald-700",
+        error: "border-rose-200 bg-white text-rose-700"
+      };
+      const el = document.createElement("div");
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs font-semibold flex items-center gap-2 animate-fade ${styles[type] || styles.info}`;
+      el.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check text-emerald-500' : type === 'error' ? 'fa-circle-exclamation text-rose-500' : 'fa-circle-info text-appleBlue'}"></i><span>${message}</span>`;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 3500);
+    }
+
+    function showModal(title, body) {
+      const modal = document.getElementById("custom-modal");
+      document.getElementById("modal-title").textContent = title;
+      document.getElementById("modal-body").textContent = body;
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+    document.getElementById("modal-close-btn").onclick = () => {
+      document.getElementById("custom-modal").classList.add("hidden");
+      document.getElementById("custom-modal").classList.remove("flex");
+    };
+    document.getElementById("modal-confirm-btn").onclick = () => {
+      document.getElementById("custom-modal").classList.add("hidden");
+      document.getElementById("custom-modal").classList.remove("flex");
+    };
+
+    // Settings Modal Controls
+    const settingsModal = document.getElementById("settings-modal");
+    document.getElementById("btn-open-settings").onclick = () => {
+      try {
+        document.getElementById("settings-api-key").value = localStorage.getItem(LOCAL_API_KEY) || "";
+      } catch (e) {}
+      settingsModal.classList.remove("hidden");
+      settingsModal.classList.add("flex");
+    };
+    const closeSettings = () => {
+      settingsModal.classList.add("hidden");
+      settingsModal.classList.remove("flex");
+    };
+    document.getElementById("settings-close-btn").onclick = closeSettings;
+    document.getElementById("settings-cancel-btn").onclick = closeSettings;
+    document.getElementById("settings-form").onsubmit = (e) => {
+      e.preventDefault();
+      const key = document.getElementById("settings-api-key").value.trim();
+      try {
+        if (key) localStorage.setItem(LOCAL_API_KEY, key);
+        else localStorage.removeItem(LOCAL_API_KEY);
+      } catch (err) {}
+      closeSettings();
+      showToast("App settings saved!", "success");
+    };
+
+    function updateClock() {
+      const now = new Date();
+      const opts = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' };
+      document.getElementById("live-clock").textContent = now.toLocaleDateString('en-IN', opts);
+      const hr = now.getHours();
+      const greet = hr < 12 ? "Good Morning" : hr < 17 ? "Good Afternoon" : "Good Evening";
+      document.getElementById("dash-greeting").textContent = `${greet}, ${appState.profile.name}!`;
+    }
+    setInterval(updateClock, 30000);
+
+    const SECTION_TITLES = {
+      dashboard: "Personal Dashboard",
+      fitness: "Fitness & 2027 Veg Tracker",
+      academics: "Academic Management (JJCET)",
+      filmmaking: "Filmmaking Studio",
+      finances: "Financial Management (₹ INR)",
+      hub: "WhatsApp, Email & Reminders Hub",
+      "ai-chat": "AI Assistant & Personal Memory"
+    };
+
+    window.navigateTo = function(sectionId) {
+      document.querySelectorAll(".app-section").forEach(s => s.classList.add("hidden"));
+      const target = document.getElementById(`sec-${sectionId}`);
+      if (target) target.classList.remove("hidden");
+
+      document.getElementById("header-section-title").textContent = SECTION_TITLES[sectionId] || "ANBU OS";
+
+      document.querySelectorAll(".nav-item").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.section === sectionId);
+      });
+      document.querySelectorAll(".mob-nav-item").forEach(btn => {
+        const isActive = btn.dataset.section === sectionId;
+        btn.classList.toggle("text-appleBlue", isActive);
+        btn.classList.toggle("text-slateMuted", !isActive);
+      });
+
+      if (sectionId === "dashboard") renderCharts();
+      if (sectionId === "hub") updateReportPreview();
+    };
+
+    document.querySelectorAll(".nav-item, .mob-nav-item").forEach(btn => {
+      btn.addEventListener("click", () => navigateTo(btn.dataset.section));
+    });
+
+    // =========================================================
+    // 3. FIREBASE CLOUD SYNC + AUTOMATIC LOCAL FALLBACK
+    // =========================================================
+    const appId = typeof __app_id !== "undefined" ? __app_id : "anbu-os-default";
+
+    function setSyncStatus(status, label) {
+      const pill = document.getElementById("cloud-status-pill");
+      const dot = document.getElementById("sync-badge");
+      if (status === "synced") {
+        pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> ${label}`;
+        dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0";
+      } else if (status === "local") {
+        pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-appleBlue"></span> ${label}`;
+        dot.className = "w-2.5 h-2.5 rounded-full bg-appleBlue shrink-0";
+      } else {
+        pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> ${label}`;
+        dot.className = "w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0";
+      }
+    }
+
+    function loadLocalFallback() {
+      try {
+        const saved = localStorage.getItem(LOCAL_STATE_KEY);
+        if (saved) appState = JSON.parse(saved);
+      } catch (e) {}
+    }
+
+    async function saveState() {
+      // Always mirror to localStorage for seamless offline/downloaded usage
+      try {
+        localStorage.setItem(LOCAL_STATE_KEY, JSON.stringify(appState));
+      } catch (e) {}
+
+      // Sync to Firestore if authenticated
+      if (!db || !currentUser) return;
+      try {
+        const userDocRef = doc(db, "artifacts", appId, "users", currentUser.uid, "anbu_os", "state");
+        await setDoc(userDocRef, { data: JSON.stringify(appState), updatedAt: Date.now() }, { merge: true });
+      } catch (err) {
+        console.error("Firestore save error:", err);
+      }
+    }
+
+    async function initFirebase() {
+      try {
+        if (typeof __firebase_config === "undefined" || !__firebase_config) {
+          loadLocalFallback();
+          setSyncStatus("local", "Local Storage");
+          renderAll();
+          return;
+        }
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        onAuthStateChanged(auth, (user) => {
+          if (!user) return;
+          currentUser = user;
+          const userDocRef = doc(db, "artifacts", appId, "users", currentUser.uid, "anbu_os", "state");
+
+          onSnapshot(
+            userDocRef,
+            (snap) => {
+              if (snap.exists() && snap.data().data) {
+                try {
+                  appState = JSON.parse(snap.data().data);
+                } catch (e) {
+                  console.error("State parse error:", e);
+                }
+              } else {
+                saveState();
+              }
+              setSyncStatus("synced", "Cloud Synced");
+              renderAll();
+            },
+            (error) => {
+              console.error("Firestore snapshot error:", error);
+              loadLocalFallback();
+              setSyncStatus("local", "Local Mode");
+              renderAll();
+            }
+          );
+        });
+      } catch (err) {
+        console.error("Firebase init error:", err);
+        loadLocalFallback();
+        setSyncStatus("local", "Local Storage");
+        renderAll();
+      }
+    }
+
+    // =========================================================
+    // 4. GEMINI API INTEGRATION (CONTEXT-AWARE AI)
+    // =========================================================
+    function buildSystemContext(roleMode = "All-in-One Manager") {
+      const avgMarks = appState.academics.subjects.length
+        ? Math.round(appState.academics.subjects.reduce((a, b) => a + Number(b.marks), 0) / appState.academics.subjects.length)
+        : 0;
+      const weakSubjects = appState.academics.subjects.filter(s => Number(s.marks) < 70).map(s => `${s.name} (${s.marks}%)`).join(", ") || "None";
+      const activeFilm = appState.filmmaking.projects.find(p => p.id === appState.filmmaking.activeId) || appState.filmmaking.projects[0];
+      const todayExpenses = appState.finances.transactions.filter(t => t.type === "expense").reduce((a, b) => a + Number(b.amount), 0);
+      const spendLimit = Math.round((appState.finances.dailyBudget * appState.finances.pctSpend) / 100);
+      const remBalance = spendLimit - todayExpenses;
+
+      return `You are ANBU AI, the exclusive personal AI life-management system for ${appState.profile.name}.
+Current Mode: ${roleMode}.
+Be concise, motivating, practical, and structured (use bullet points and bold text).
+
+LIVE USER PROFILE & STATE:
+- Name & Age: ${appState.profile.name}, Age ${appState.profile.age}, Location: ${appState.profile.location}
+- Education: ${appState.profile.college}
+- Study Style: ${appState.profile.studyStyle}
+- Extra Notes: ${appState.profile.extraNotes}
+- Fitness: Current Weight ${appState.fitness.currentWeight} kg -> Target ${appState.fitness.targetWeight} kg (-10 kg goal). Height ${appState.fitness.currentHeight} cm -> Target ${appState.fitness.targetHeight} cm (+2 cm posture/stretching). 2027 Strictly Vegetarian Diet, home bodyweight workouts (no gym).
+- Academics: Average ${avgMarks}%. Weak Subjects (<70%): ${weakSubjects}. Upcoming schedule: ${appState.academics.schedule.map(e => `${e.title} (${e.date})`).join("; ")}.
+- Filmmaking: Active Project "${activeFilm?.title || 'None'}" (${activeFilm?.genre || ''}), Stage: ${FILM_STAGES[activeFilm?.stageIndex || 0]}.
+- Finances (₹ INR): Daily Budget ₹${appState.finances.dailyBudget} (${appState.finances.pctSpend}% spend / ${appState.finances.pctSave}% save / ${appState.finances.pctEmerg}% emergency). Today's expenses: ₹${todayExpenses}. Remaining spendable balance: ₹${remBalance}.
+- Pending Tasks: ${appState.tasks.filter(t => !t.done).map(t => `[${t.category}] ${t.text}`).join("; ") || "All caught up!"}.`;
+    }
+
+    async function callGeminiAPI(userPrompt, roleMode = "All-in-One Manager") {
+      let apiKey = "";
+      try {
+        apiKey = localStorage.getItem(LOCAL_API_KEY) || "";
+      } catch (e) {}
+
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+      const payload = {
+        contents: [{ parts: [{ text: userPrompt }] }],
+        systemInstruction: { parts: [{ text: buildSystemContext(roleMode) }] }
+      };
+
+      const delays = [1000, 2000, 4000];
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const result = await response.json();
+          const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (text) return text;
+          throw new Error("Empty AI response");
+        } catch (err) {
+          if (attempt < delays.length) {
+            await new Promise(res => setTimeout(res, delays[attempt]));
+          } else {
+            return "Unable to reach the AI engine. If you are running this file locally on your device, click the **Settings (gear icon)** at the top right and paste your free Google AI Studio Gemini API Key.";
+          }
+        }
+      }
+    }
+
+    function formatMarkdown(text) {
+      return text
+        .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+        .replace(/\n- /g, "<br>• ")
+        .replace(/\n\* /g, "<br>• ")
+        .replace(/\n/g, "<br>");
+    }
+
+    // =========================================================
+    // 5. RENDERING FUNCTIONS FOR ALL 7 SECTIONS
+    // =========================================================
+    function renderAll() {
+      updateClock();
+      document.getElementById("sidebar-user-name").textContent = appState.profile.name;
+      renderDashboard();
+      renderFitness();
+      renderAcademics();
+      renderFilmmaking();
+      renderFinances();
+      renderHub();
+      renderChatAndMemory();
+    }
+
+    // --- SECTION 1: DASHBOARD ---
+    function renderDashboard() {
+      document.getElementById("kpi-weight").textContent = `${appState.fitness.currentWeight} kg`;
+      const diff = (appState.fitness.currentWeight - appState.fitness.targetWeight).toFixed(1);
+      document.getElementById("kpi-weight-sub").textContent = `Target: ${appState.fitness.targetWeight} kg (${diff > 0 ? '-' + diff : 'Goal met'} kg)`;
+
+      const subjs = appState.academics.subjects;
+      const avg = subjs.length ? Math.round(subjs.reduce((a, b) => a + Number(b.marks), 0) / subjs.length) : 0;
+      document.getElementById("kpi-acad").textContent = `${avg}%`;
+      const nextExam = appState.academics.schedule.find(e => !e.done);
+      document.getElementById("kpi-acad-sub").textContent = nextExam ? `Next: ${nextExam.title}` : "No pending exams";
+
+      const spendLimit = Math.round((appState.finances.dailyBudget * appState.finances.pctSpend) / 100);
+      const totalExp = appState.finances.transactions.filter(t => t.type === "expense").reduce((a, b) => a + Number(b.amount), 0);
+      const rem = spendLimit - totalExp;
+      document.getElementById("kpi-balance").textContent = `₹${rem}`;
+      document.getElementById("kpi-balance-sub").textContent = rem >= 0 ? `of ₹${spendLimit} spend limit` : `Over budget by ₹${Math.abs(rem)}`;
+
+      const activeFilm = appState.filmmaking.projects.find(p => p.id === appState.filmmaking.activeId) || appState.filmmaking.projects[0];
+      document.getElementById("kpi-film").textContent = activeFilm ? activeFilm.title : "No Project";
+      document.getElementById("kpi-film-sub").textContent = activeFilm ? `Stage: ${FILM_STAGES[activeFilm.stageIndex]}` : "Start a project";
+
+      const doneTasks = appState.tasks.filter(t => t.done).length;
+      document.getElementById("kpi-tasks").textContent = `${doneTasks} / ${appState.tasks.length}`;
+
+      renderTasks();
+      renderCharts();
+    }
+
+    function renderTasks() {
+      const list = document.getElementById("task-list");
+      const filtered = currentTaskFilter === "All"
+        ? appState.tasks
+        : appState.tasks.filter(t => t.category === currentTaskFilter);
+
+      if (!filtered.length) {
+        list.innerHTML = `<p class="text-xs text-slateMuted text-center py-4">No tasks in this category.</p>`;
+        return;
+      }
+
+      const badgeColors = {
+        Academic: "bg-indigo-50 text-indigo-700 border border-indigo-200/70",
+        Fitness: "bg-emerald-50 text-emerald-700 border border-emerald-200/70",
+        Film: "bg-amber-50 text-amber-700 border border-amber-200/70",
+        Finance: "bg-blue-50 text-appleBlue border border-blue-200/70",
+        Personal: "bg-slate-100 text-slateBody border border-slate-200"
+      };
+
+      list.innerHTML = filtered.map(t => `
+        <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50/70 border border-slate-200/80 hover:border-slate-300 transition">
+          <label class="flex items-center gap-3 flex-1 cursor-pointer min-w-0">
+            <input type="checkbox" data-id="${t.id}" class="task-toggle accent-appleBlue w-4 h-4 shrink-0" ${t.done ? "checked" : ""} />
+            <span class="text-sm truncate ${t.done ? "line-through text-slateMuted" : "text-slateHeading font-medium"}">${t.text}</span>
+          </label>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md ${badgeColors[t.category] || 'bg-slate-100 text-slateBody'}">${t.category}</span>
+            <button data-id="${t.id}" class="task-delete text-slateMuted hover:text-rose-600 p-1"><i class="fa-solid fa-trash-can text-xs"></i></button>
+          </div>
+        </div>
+      `).join("");
+
+      list.querySelectorAll(".task-toggle").forEach(cb => {
+        cb.onchange = () => {
+          const item = appState.tasks.find(x => x.id === cb.dataset.id);
+          if (item) { item.done = cb.checked; saveState(); renderDashboard(); }
+        };
+      });
+      list.querySelectorAll(".task-delete").forEach(btn => {
+        btn.onclick = () => {
+          appState.tasks = appState.tasks.filter(x => x.id !== btn.dataset.id);
+          saveState();
+          renderDashboard();
+        };
+      });
+    }
+
+    function renderCharts() {
+      const commonOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: "#475569", font: { size: 11, family: "Inter" } } } },
+        scales: {
+          x: { ticks: { color: "#64748B", font: { size: 10 } }, grid: { color: "rgba(15, 23, 42, 0.05)" } },
+          y: { ticks: { color: "#64748B", font: { size: 10 } }, grid: { color: "rgba(15, 23, 42, 0.05)" } }
+        }
+      };
+
+      // 1. Weight Chart
+      const wCtx = document.getElementById("chart-weight");
+      if (wCtx) {
+        if (weightChart) weightChart.destroy();
+        weightChart = new Chart(wCtx, {
+          type: "line",
+          data: {
+            labels: appState.fitness.logs.map(l => l.date),
+            datasets: [{
+              label: "Weight (kg)",
+              data: appState.fitness.logs.map(l => l.weight),
+              borderColor: "#10B981",
+              backgroundColor: "rgba(16, 185, 129, 0.1)",
+              fill: true,
+              tension: 0.35
+            }]
+          },
+          options: commonOptions
+        });
+      }
+
+      // 2. Finance Doughnut
+      const fCtx = document.getElementById("chart-finance");
+      if (fCtx) {
+        if (financeChart) financeChart.destroy();
+        const b = appState.finances.dailyBudget || 100;
+        financeChart = new Chart(fCtx, {
+          type: "doughnut",
+          data: {
+            labels: ["Spend", "Save", "Emergency"],
+            datasets: [{
+              data: [
+                Math.round(b * appState.finances.pctSpend / 100),
+                Math.round(b * appState.finances.pctSave / 100),
+                Math.round(b * appState.finances.pctEmerg / 100)
+              ],
+              backgroundColor: ["#0071E3", "#10B981", "#F59E0B"],
+              borderWidth: 2,
+              borderColor: "#FFFFFF"
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: "68%",
+            plugins: { legend: { position: "bottom", labels: { color: "#475569", font: { size: 11 } } } }
+          }
+        });
+      }
+
+      // 3. Academics Bar
+      const aCtx = document.getElementById("chart-academics");
+      if (aCtx) {
+        if (academicsChart) academicsChart.destroy();
+        academicsChart = new Chart(aCtx, {
+          type: "bar",
+          data: {
+            labels: appState.academics.subjects.map(s => s.name.split(" ")[0]),
+            datasets: [{
+              label: "Marks %",
+              data: appState.academics.subjects.map(s => s.marks),
+              backgroundColor: appState.academics.subjects.map(s => s.marks < 70 ? "#F59E0B" : "#6366F1"),
+              borderRadius: 6
+            }]
+          },
+          options: { ...commonOptions, scales: { ...commonOptions.scales, y: { min: 0, max: 100, ticks: { color: "#64748B" }, grid: { color: "rgba(15, 23, 42, 0.05)" } } } }
+        });
+      }
+    }
+
+    // --- SECTION 2: FITNESS ---
+    function renderFitness() {
+      document.getElementById("fit-curr-weight").textContent = appState.fitness.currentWeight;
+      document.getElementById("fit-target-weight").textContent = appState.fitness.targetWeight;
+      document.getElementById("fit-curr-height").textContent = appState.fitness.currentHeight;
+      document.getElementById("fit-target-height").textContent = appState.fitness.targetHeight;
+
+      const lost = Math.max(0, 59 - appState.fitness.currentWeight);
+      const pct = Math.min(100, Math.max(5, Math.round((lost / 10) * 100)));
+      document.getElementById("fit-weight-bar").style.width = `${pct}%`;
+
+      const list = document.getElementById("workout-checklist");
+      list.innerHTML = appState.fitness.workouts.map(w => `
+        <label class="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 cursor-pointer hover:border-blue-300 transition">
+          <input type="checkbox" data-id="${w.id}" class="workout-toggle accent-appleBlue w-4 h-4" ${w.done ? "checked" : ""} />
+          <span class="text-xs sm:text-sm ${w.done ? "line-through text-slateMuted" : "text-slateHeading font-medium"}">${w.text}</span>
+        </label>
+      `).join("");
+
+      list.querySelectorAll(".workout-toggle").forEach(cb => {
+        cb.onchange = () => {
+          const w = appState.fitness.workouts.find(x => x.id === cb.dataset.id);
+          if (w) { w.done = cb.checked; saveState(); renderFitness(); }
+        };
+      });
+    }
+
+    // --- SECTION 3: ACADEMICS ---
+    function renderAcademics() {
+      const weak = appState.academics.subjects.filter(s => Number(s.marks) < 70);
+      const banner = document.getElementById("weak-subject-banner");
+      if (weak.length) {
+        banner.classList.remove("hidden");
+        document.getElementById("weak-subject-text").textContent = `Focus needed on: ${weak.map(s => `${s.name} (${s.marks}%)`).join(", ")}. Use the AI Study Plan button to boost these marks!`;
+      } else {
+        banner.classList.add("hidden");
+      }
+
+      const grid = document.getElementById("subjects-grid");
+      grid.innerHTML = appState.academics.subjects.map(s => {
+        const isWeak = Number(s.marks) < 70;
+        return `
+          <div class="p-4 rounded-xl bg-slate-50/80 border ${isWeak ? 'border-amber-300' : 'border-slate-200'}">
+            <div class="flex items-start justify-between gap-2 mb-2">
+              <h4 class="font-display font-bold text-sm text-slateHeading">${s.name}</h4>
+              <span class="text-xs font-bold px-2 py-0.5 rounded-md ${isWeak ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${s.marks}%</span>
+            </div>
+            <div class="flex justify-between text-[11px] text-slateMuted mb-1">
+              <span>Syllabus Progress</span><span>${s.syllabus}%</span>
+            </div>
+            <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden mb-3">
+              <div class="bg-indigo-600 h-1.5 rounded-full" style="width:${s.syllabus}%"></div>
+            </div>
+            <div class="flex justify-end">
+              <button data-id="${s.id}" class="del-subj text-[11px] font-medium text-slateMuted hover:text-rose-600">Remove</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      grid.querySelectorAll(".del-subj").forEach(btn => {
+        btn.onclick = () => {
+          appState.academics.subjects = appState.academics.subjects.filter(x => x.id !== btn.dataset.id);
+          saveState();
+          renderAcademics();
+          renderDashboard();
+        };
+      });
+
+      const examList = document.getElementById("exam-list");
+      examList.innerHTML = appState.academics.schedule.map(e => `
+        <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+          <label class="flex items-center gap-3 cursor-pointer flex-1">
+            <input type="checkbox" data-id="${e.id}" class="exam-toggle accent-indigo-600 w-4 h-4" ${e.done ? "checked" : ""} />
+            <div>
+              <p class="text-sm font-medium ${e.done ? 'line-through text-slateMuted' : 'text-slateHeading'}">${e.title}</p>
+              <p class="text-[11px] text-slateMuted">${e.type} • Due: ${e.date}</p>
+            </div>
+          </label>
+          <button data-id="${e.id}" class="exam-del text-slateMuted hover:text-rose-600 p-1"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      `).join("");
+
+      examList.querySelectorAll(".exam-toggle").forEach(cb => {
+        cb.onchange = () => {
+          const item = appState.academics.schedule.find(x => x.id === cb.dataset.id);
+          if (item) { item.done = cb.checked; saveState(); renderAcademics(); renderDashboard(); }
+        };
+      });
+      examList.querySelectorAll(".exam-del").forEach(btn => {
+        btn.onclick = () => {
+          appState.academics.schedule = appState.academics.schedule.filter(x => x.id !== btn.dataset.id);
+          saveState();
+          renderAcademics();
+          renderDashboard();
+        };
+      });
+    }
+
+    // --- SECTION 4: FILMMAKING ---
+    function renderFilmmaking() {
+      const sel = document.getElementById("film-project-select");
+      sel.innerHTML = appState.filmmaking.projects.map(p => `<option value="${p.id}" ${p.id === appState.filmmaking.activeId ? "selected" : ""}>${p.title} (${p.genre})</option>`).join("");
+
+      const active = appState.filmmaking.projects.find(p => p.id === appState.filmmaking.activeId) || appState.filmmaking.projects[0];
+      if (!active) return;
+
+      const pipe = document.getElementById("film-pipeline");
+      pipe.innerHTML = FILM_STAGES.map((st, idx) => {
+        const isDone = idx <= active.stageIndex;
+        const isCurrent = idx === active.stageIndex;
+        return `
+          <button data-idx="${idx}" class="stage-btn p-2.5 rounded-xl border text-left transition ${isCurrent ? 'bg-amber-50 border-amber-400 text-amber-900 shadow-xs' : isDone ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-slate-50 border-slate-200 text-slateMuted'}">
+            <div class="text-[10px] font-bold uppercase opacity-75">Stage ${idx + 1}</div>
+            <div class="text-xs font-semibold mt-0.5 truncate">${st}</div>
+          </button>
+        `;
+      }).join("");
+
+      pipe.querySelectorAll(".stage-btn").forEach(btn => {
+        btn.onclick = () => {
+          active.stageIndex = Number(btn.dataset.idx);
+          saveState();
+          renderFilmmaking();
+          renderDashboard();
+          showToast(`Project moved to ${FILM_STAGES[active.stageIndex]}`, "success");
+        };
+      });
+
+      document.getElementById("film-workspace-editor").value = active.notes[currentFilmTab] || "";
+    }
+
+    // --- SECTION 5: FINANCES ---
+    function renderFinances() {
+      const f = appState.finances;
+      document.getElementById("fin-daily-budget").value = f.dailyBudget;
+      document.getElementById("fin-pct-spend").value = f.pctSpend;
+      document.getElementById("fin-pct-save").value = f.pctSave;
+      document.getElementById("fin-pct-emerg").value = f.pctEmerg;
+
+      const spendAmt = Math.round((f.dailyBudget * f.pctSpend) / 100);
+      const saveAmt = Math.round((f.dailyBudget * f.pctSave) / 100);
+      const emergAmt = Math.round((f.dailyBudget * f.pctEmerg) / 100);
+      const totalExp = f.transactions.filter(t => t.type === "expense").reduce((a, b) => a + Number(b.amount), 0);
+      const remAmt = spendAmt - totalExp;
+
+      document.getElementById("fin-calc-spend").textContent = `₹${spendAmt}`;
+      document.getElementById("fin-calc-save").textContent = `₹${saveAmt}`;
+      document.getElementById("fin-calc-emerg").textContent = `₹${emergAmt}`;
+      document.getElementById("fin-calc-rem").textContent = `₹${remAmt}`;
+
+      document.getElementById("tx-summary-badge").textContent = `${f.transactions.length} records`;
+      const ledger = document.getElementById("tx-ledger");
+      ledger.innerHTML = f.transactions.slice().reverse().map(t => `
+        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+          <div>
+            <p class="text-sm font-semibold text-slateHeading">${t.note}</p>
+            <p class="text-[11px] text-slateMuted">${t.category} • ${t.date}</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="text-sm font-bold ${t.type === 'income' ? 'text-emerald-600' : 'text-rose-600'}">${t.type === 'income' ? '+' : '-'}₹${t.amount}</span>
+            <button data-id="${t.id}" class="tx-del text-slateMuted hover:text-rose-600"><i class="fa-solid fa-trash-can text-xs"></i></button>
+          </div>
+        </div>
+      `).join("");
+
+      ledger.querySelectorAll(".tx-del").forEach(btn => {
+        btn.onclick = () => {
+          appState.finances.transactions = appState.finances.transactions.filter(x => x.id !== btn.dataset.id);
+          saveState();
+          renderFinances();
+          renderDashboard();
+        };
+      });
+    }
+
+    // --- SECTION 6: HUB ---
+    function renderHub() {
+      document.getElementById("hub-whatsapp").value = appState.hub.whatsapp || "";
+      document.getElementById("hub-email").value = appState.hub.email || "";
+      document.getElementById("perm-daily").checked = appState.hub.perms.daily;
+      document.getElementById("perm-acad").checked = appState.hub.perms.acad;
+      document.getElementById("perm-fin").checked = appState.hub.perms.fin;
+      document.getElementById("perm-fit").checked = appState.hub.perms.fit;
+      document.getElementById("perm-film").checked = appState.hub.perms.film;
+
+      const rList = document.getElementById("reminder-list");
+      rList.innerHTML = appState.hub.reminders.map(r => `
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+          <div class="flex items-center gap-2.5">
+            <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">${r.time}</span>
+            <span class="text-xs sm:text-sm font-medium text-slateHeading">${r.title}</span>
+          </div>
+          <button data-id="${r.id}" class="rem-del text-slateMuted hover:text-rose-600"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      `).join("");
+
+      rList.querySelectorAll(".rem-del").forEach(btn => {
+        btn.onclick = () => {
+          appState.hub.reminders = appState.hub.reminders.filter(x => x.id !== btn.dataset.id);
+          saveState();
+          renderHub();
+        };
+      });
+
+      updateReportPreview();
+    }
+
+    function updateReportPreview() {
+      const type = document.getElementById("report-type-select").value;
+      const spendLimit = Math.round((appState.finances.dailyBudget * appState.finances.pctSpend) / 100);
+      const totalExp = appState.finances.transactions.filter(t => t.type === "expense").reduce((a, b) => a + Number(b.amount), 0);
+      const avgMarks = appState.academics.subjects.length ? Math.round(appState.academics.subjects.reduce((a, b) => a + Number(b.marks), 0) / appState.academics.subjects.length) : 0;
+      const activeFilm = appState.filmmaking.projects.find(p => p.id === appState.filmmaking.activeId) || appState.filmmaking.projects[0];
+
+      let report = `=== ANBU OS LIFE REPORT (${new Date().toLocaleDateString('en-IN')}) ===\n`;
+      if (type === "full" || type === "fitness") {
+        report += `\n[FITNESS & 2027 VEG]\n• Weight: ${appState.fitness.currentWeight} kg (Target: ${appState.fitness.targetWeight} kg)\n• Height/Posture: ${appState.fitness.currentHeight} cm -> ${appState.fitness.targetHeight} cm\n`;
+      }
+      if (type === "full" || type === "academic") {
+        report += `\n[ACADEMICS - JJCET]\n• Overall Average: ${avgMarks}%\n• Weak Subjects (<70%): ${appState.academics.subjects.filter(s => s.marks < 70).map(s => s.name).join(", ") || "None"}\n`;
+      }
+      if (type === "full" || type === "finance") {
+        report += `\n[FINANCES (₹ INR)]\n• Daily Budget: ₹${appState.finances.dailyBudget} | Spent: ₹${totalExp} | Remaining Spendable: ₹${spendLimit - totalExp}\n`;
+      }
+      if (type === "full" || type === "film") {
+        report += `\n[FILMMAKING]\n• Active Project: ${activeFilm?.title || "None"} (${FILM_STAGES[activeFilm?.stageIndex || 0]})\n`;
+      }
+      document.getElementById("report-preview").value = report;
+    }
+
+    // --- SECTION 7: AI CHAT & MEMORY ---
+    function renderChatAndMemory() {
+      const box = document.getElementById("chat-messages");
+      box.innerHTML = appState.chatHistory.map(m => `
+        <div class="flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}">
+          <div class="max-w-[85%] rounded-2xl px-4 py-2.5 text-sm ${m.role === 'user' ? 'bg-appleBlue text-white rounded-br-sm shadow-xs' : 'bg-slate-100 border border-slate-200/80 text-slateHeading rounded-bl-sm ai-prose'}">
+            ${m.role === 'user' ? m.text : formatMarkdown(m.text)}
+          </div>
+        </div>
+      `).join("");
+      box.scrollTop = box.scrollHeight;
+
+      document.getElementById("mem-name").value = appState.profile.name;
+      document.getElementById("mem-age").value = appState.profile.age;
+      document.getElementById("mem-location").value = appState.profile.location;
+      document.getElementById("mem-college").value = appState.profile.college;
+      document.getElementById("mem-study").value = appState.profile.studyStyle;
+      document.getElementById("mem-notes").value = appState.profile.extraNotes;
+    }
+
+    // =========================================================
+    // 6. EVENT LISTENERS & INTERACTIONS
+    // =========================================================
+
+    document.getElementById("add-task-form").onsubmit = (e) => {
+      e.preventDefault();
+      const input = document.getElementById("task-input");
+      const cat = document.getElementById("task-category").value;
+      appState.tasks.unshift({ id: "tk" + Date.now(), text: input.value.trim(), category: cat, done: false });
+      input.value = "";
+      saveState();
+      renderDashboard();
+      showToast("Task added!", "success");
+    };
+
+    document.querySelectorAll(".task-filter-btn").forEach(btn => {
+      btn.onclick = () => {
+        currentTaskFilter = btn.dataset.filter;
+        document.querySelectorAll(".task-filter-btn").forEach(b => {
+          b.className = "task-filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slateBody hover:text-slateHeading";
+        });
+        btn.className = "task-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-appleBlue text-white";
+        renderTasks();
+      };
+    });
+
+    document.getElementById("btn-run-ai-checkup").onclick = async () => {
+      const card = document.getElementById("ai-checkup-card");
+      const content = document.getElementById("ai-checkup-content");
+      card.classList.remove("hidden");
+      content.innerHTML = `<div class="flex items-center gap-2 text-appleBlue font-medium"><i class="fa-solid fa-spinner fa-spin"></i> Analyzing your fitness, JJCET academics, finances, and film project...</div>`;
+      const reply = await callGeminiAPI("Run a proactive life checkup on my current stats. Highlight 1) weak areas to fix immediately, 2) quick wins for today, and 3) ask me 2 smart personal questions to enrich my profile.", "All-in-One Manager");
+      content.innerHTML = formatMarkdown(reply);
+    };
+
+    document.getElementById("fitness-log-form").onsubmit = (e) => {
+      e.preventDefault();
+      const w = parseFloat(document.getElementById("log-weight").value);
+      const s = parseFloat(document.getElementById("log-sleep").value);
+      const wa = parseFloat(document.getElementById("log-water").value);
+      appState.fitness.currentWeight = w;
+      const todayLabel = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+      appState.fitness.logs.push({
+        date: todayLabel, weight: w, water: wa, sleep: s,
+        veg: document.getElementById("log-veg").checked,
+        posture: document.getElementById("log-posture").checked,
+        meditation: document.getElementById("log-meditation").checked
+      });
+      if (appState.fitness.logs.length > 10) appState.fitness.logs.shift();
+      saveState();
+      renderFitness();
+      renderDashboard();
+      showToast("Fitness log saved!", "success");
+    };
+
+    document.getElementById("btn-ai-diet").onclick = async () => {
+      const out = document.getElementById("ai-diet-output");
+      out.classList.remove("hidden");
+      out.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-emerald-600 mr-2"></i> Crafting your South Indian 2027 Vegetarian Meal Plan...`;
+      const reply = await callGeminiAPI("Create a practical, budget-friendly 1-day South Indian / Tamil Nadu strictly vegetarian meal plan for an 18-year-old college student targeting healthy fat loss (59 kg -> 49 kg) with high protein.", "Fitness Coach");
+      out.innerHTML = formatMarkdown(reply);
+    };
+
+    document.getElementById("btn-ai-workout").onclick = async () => {
+      const out = document.getElementById("ai-workout-output");
+      out.classList.remove("hidden");
+      out.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-appleBlue mr-2"></i> Building your no-gym home bodyweight & posture routine...`;
+      const reply = await callGeminiAPI("Design a 30-minute home bodyweight workout + spinal decompression/posture routine (no gym equipment) to help me lose weight and optimize height (+2 cm posture focus).", "Fitness Coach");
+      out.innerHTML = formatMarkdown(reply);
+    };
+
+    document.getElementById("add-subject-form").onsubmit = (e) => {
+      e.preventDefault();
+      appState.academics.subjects.push({
+        id: "s" + Date.now(),
+        name: document.getElementById("subj-name").value.trim(),
+        marks: Number(document.getElementById("subj-marks").value),
+        syllabus: Number(document.getElementById("subj-syllabus").value)
+      });
+      e.target.reset();
+      saveState();
+      renderAcademics();
+      renderDashboard();
+      showToast("Subject added!", "success");
+    };
+
+    document.getElementById("add-exam-form").onsubmit = (e) => {
+      e.preventDefault();
+      appState.academics.schedule.push({
+        id: "e" + Date.now(),
+        title: document.getElementById("exam-title").value.trim(),
+        type: document.getElementById("exam-type").value,
+        date: document.getElementById("exam-date").value,
+        done: false
+      });
+      e.target.reset();
+      saveState();
+      renderAcademics();
+      renderDashboard();
+      showToast("Schedule item added!", "success");
+    };
+
+    document.getElementById("btn-ai-study-plan").onclick = async () => {
+      const card = document.getElementById("ai-study-output-card");
+      const out = document.getElementById("ai-study-output");
+      card.classList.remove("hidden");
+      out.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-indigo-600 mr-2"></i> Generating your distraction-free JJCET study schedule...`;
+      const reply = await callGeminiAPI("Create a focused, textbook & handwritten-notes study schedule for this week prioritizing my weak subjects (<70%) and upcoming JJCET exams/records.", "Academic Mentor");
+      out.innerHTML = formatMarkdown(reply);
+    };
+
+    document.getElementById("film-project-select").onchange = (e) => {
+      appState.filmmaking.activeId = e.target.value;
+      saveState();
+      renderFilmmaking();
+      renderDashboard();
+    };
+
+    document.getElementById("btn-new-film-toggle").onclick = () => {
+      document.getElementById("new-film-form").classList.toggle("hidden");
+    };
+
+    document.getElementById("new-film-form").onsubmit = (e) => {
+      e.preventDefault();
+      const id = "film" + Date.now();
+      appState.filmmaking.projects.push({
+        id,
+        title: document.getElementById("new-film-title").value.trim(),
+        genre: document.getElementById("new-film-genre").value.trim(),
+        targetDate: document.getElementById("new-film-date").value,
+        stageIndex: 0,
+        notes: { story: "", screenplay: "", casting: "", shots: "", editing: "" }
+      });
+      appState.filmmaking.activeId = id;
+      e.target.reset();
+      document.getElementById("new-film-form").classList.add("hidden");
+      saveState();
+      renderFilmmaking();
+      renderDashboard();
+      showToast("New film project created!", "success");
+    };
+
+    document.querySelectorAll(".film-tab-btn").forEach(btn => {
+      btn.onclick = () => {
+        currentFilmTab = btn.dataset.tab;
+        document.querySelectorAll(".film-tab-btn").forEach(b => {
+          b.className = "film-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slateBody hover:text-slateHeading";
+        });
+        btn.className = "film-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200";
+        renderFilmmaking();
+      };
+    });
+
+    document.getElementById("btn-save-film-notes").onclick = () => {
+      const active = appState.filmmaking.projects.find(p => p.id === appState.filmmaking.activeId);
+      if (active) {
+        active.notes[currentFilmTab] = document.getElementById("film-workspace-editor").value;
+        saveState();
+        showToast("Film workspace notes saved!", "success");
+      }
+    };
+
+    document.getElementById("btn-ai-film-mentor").onclick = async () => {
+      const active = appState.filmmaking.projects.find(p => p.id === appState.filmmaking.activeId);
+      const card = document.getElementById("ai-film-output-card");
+      const out = document.getElementById("ai-film-output");
+      card.classList.remove("hidden");
+      out.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-amber-600 mr-2"></i> Consulting AI Filmmaking Mentor...`;
+      const reply = await callGeminiAPI(`Review my active film project "${active?.title}" (${active?.genre}, Stage: ${FILM_STAGES[active?.stageIndex || 0]}). Current notes in ${currentFilmTab}: "${active?.notes[currentFilmTab] || 'Empty'}". Suggest 3 creative improvements and practical low-budget cinematography/direction tips.`, "Filmmaking Mentor");
+      out.innerHTML = formatMarkdown(reply);
+    };
+
+    ["fin-daily-budget", "fin-pct-spend", "fin-pct-save", "fin-pct-emerg"].forEach(id => {
+      document.getElementById(id).oninput = () => {
+        appState.finances.dailyBudget = Number(document.getElementById("fin-daily-budget").value) || 0;
+        appState.finances.pctSpend = Number(document.getElementById("fin-pct-spend").value) || 0;
+        appState.finances.pctSave = Number(document.getElementById("fin-pct-save").value) || 0;
+        appState.finances.pctEmerg = Number(document.getElementById("fin-pct-emerg").value) || 0;
+        saveState();
+        renderFinances();
+        renderDashboard();
+      };
+    });
+
+    document.getElementById("add-tx-form").onsubmit = (e) => {
+      e.preventDefault();
+      appState.finances.transactions.push({
+        id: "t" + Date.now(),
+        type: document.getElementById("tx-type").value,
+        amount: Number(document.getElementById("tx-amount").value),
+        category: document.getElementById("tx-category").value,
+        note: document.getElementById("tx-note").value.trim(),
+        date: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+      });
+      e.target.reset();
+      saveState();
+      renderFinances();
+      renderDashboard();
+      showToast("Transaction recorded!", "success");
+    };
+
+    document.getElementById("btn-ai-finance").onclick = async () => {
+      const card = document.getElementById("ai-finance-output-card");
+      const out = document.getElementById("ai-finance-output");
+      card.classList.remove("hidden");
+      out.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-appleBlue mr-2"></i> Analyzing your ₹ budget & expenses...`;
+      const reply = await callGeminiAPI("Review my daily ₹ budget, split percentages, and recent expenses. Give me 3 practical money-saving tips for a college student in Tamil Nadu.", "Finance Advisor");
+      out.innerHTML = formatMarkdown(reply);
+    };
+
+    document.getElementById("hub-settings-form").onsubmit = (e) => {
+      e.preventDefault();
+      appState.hub.whatsapp = document.getElementById("hub-whatsapp").value.trim();
+      appState.hub.email = document.getElementById("hub-email").value.trim();
+      appState.hub.perms = {
+        daily: document.getElementById("perm-daily").checked,
+        acad: document.getElementById("perm-acad").checked,
+        fin: document.getElementById("perm-fin").checked,
+        fit: document.getElementById("perm-fit").checked,
+        film: document.getElementById("perm-film").checked
+      };
+      saveState();
+      showToast("WhatsApp & Email preferences saved!", "success");
+    };
+
+    document.getElementById("add-reminder-form").onsubmit = (e) => {
+      e.preventDefault();
+      appState.hub.reminders.push({
+        id: "r" + Date.now(),
+        title: document.getElementById("rem-title").value.trim(),
+        time: document.getElementById("rem-time").value
+      });
+      e.target.reset();
+      saveState();
+      renderHub();
+      showToast("Reminder added!", "success");
+    };
+
+    document.getElementById("btn-enable-notifs").onclick = () => {
+      if (!("Notification" in window)) {
+        showModal("Browser Notifications", "Your browser does not support desktop notifications.");
+        return;
+      }
+      Notification.requestPermission().then(perm => {
+        showToast(perm === "granted" ? "Browser notifications enabled!" : "Notification permission denied.", perm === "granted" ? "success" : "error");
+      });
+    };
+
+    document.getElementById("report-type-select").onchange = updateReportPreview;
+
+    document.getElementById("btn-send-whatsapp").onclick = () => {
+      const text = encodeURIComponent(document.getElementById("report-preview").value);
+      const num = (appState.hub.whatsapp || "").replace(/\D/g, "");
+      const url = num ? `https://wa.me/${num}?text=${text}` : `https://wa.me/?text=${text}`;
+      window.open(url, "_blank");
+    };
+
+    document.getElementById("btn-send-email").onclick = () => {
+      const subject = encodeURIComponent("ANBU OS — Personal Life Summary");
+      const body = encodeURIComponent(document.getElementById("report-preview").value);
+      const email = appState.hub.email || "";
+      window.location.href = `mailto:${email}?subject=${subject}&body=${body}`;
+    };
+
+    document.getElementById("btn-copy-report").onclick = () => {
+      const ta = document.getElementById("report-preview");
+      ta.select();
+      document.execCommand("copy");
+      showToast("Report copied to clipboard!", "success");
+    };
+
+    async function sendChatMessage(text) {
+      if (!text.trim()) return;
+      const mode = document.getElementById("ai-mode-select").value;
+      appState.chatHistory.push({ role: "user", text: text.trim() });
+      renderChatAndMemory();
+
+      const sendBtn = document.getElementById("chat-send-btn");
+      sendBtn.disabled = true;
+      sendBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i>`;
+
+      const reply = await callGeminiAPI(text.trim(), mode);
+      appState.chatHistory.push({ role: "ai", text: reply });
+      if (appState.chatHistory.length > 30) appState.chatHistory = appState.chatHistory.slice(-30);
+
+      sendBtn.disabled = false;
+      sendBtn.innerHTML = `<i class="fa-solid fa-paper-plane"></i>`;
+      saveState();
+      renderChatAndMemory();
+    }
+
+    document.getElementById("chat-form").onsubmit = (e) => {
+      e.preventDefault();
+      const input = document.getElementById("chat-input");
+      const msg = input.value;
+      input.value = "";
+      sendChatMessage(msg);
+    };
+
+    document.querySelectorAll(".quick-chip").forEach(chip => {
+      chip.onclick = () => sendChatMessage(chip.textContent);
+    });
+
+    document.getElementById("profile-memory-form").onsubmit = (e) => {
+      e.preventDefault();
+      appState.profile = {
+        name: document.getElementById("mem-name").value.trim(),
+        age: Number(document.getElementById("mem-age").value),
+        location: document.getElementById("mem-location").value.trim(),
+        college: document.getElementById("mem-college").value.trim(),
+        studyStyle: document.getElementById("mem-study").value.trim(),
+        extraNotes: document.getElementById("mem-notes").value.trim()
+      };
+      saveState();
+      renderAll();
+      showToast("Personal Profile & AI Memory updated!", "success");
+    };
+
+    // Boot App
+    initFirebase();
+  </script>
+</body>
+</html>
